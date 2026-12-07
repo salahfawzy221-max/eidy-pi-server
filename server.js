@@ -57,5 +57,7 @@ app.post('/api/incomplete-payment', (req, res) => {
   console.log("تم استلام إشعار دفع غير مكتمل:", req.body);
   res.status(200).send('OK');
 });
-
+app.get('/validation-key.txt', (req, res) => {
+  res.send('4e38041106f2c557ee9aba35978a78db01');
+});
 export default app;
