@@ -8,6 +8,7 @@ dotenv.config();
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.static('./'));
 
 const PI_API_KEY = process.env.PI_API_KEY;
 const PI_API_URL = 'https://api.minepi.com/v2';
@@ -57,7 +58,4 @@ app.post('/api/incomplete-payment', (req, res) => {
   res.status(200).send('OK');
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+export default app;
