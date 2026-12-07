@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eidy | Pi App</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!-- استدعاء مكتبة Pi SDK الرسمية -->
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+  /* ... نفس الـ CSS اللي كنا كاتبناه قبل كده، بس هختصره هنا عشان المساحة ... */
+  :root{--bg:#2A1250;--bg2:#3B1D6E;--card:#4A2A85;--gold:#E8B93C;--green:#3DBE7A;--ink:#fff;--mut:#C9B8EA;--paper:#F6F2FD;--dark:#2A1250;--pi:#F5A623;}
+  body{background:var(--bg);color:var(--ink);font-family:'Tajawal',sans-serif;margin:0;padding:20px;text-align:center;}
+  .card{background:var(--bg2);border-radius:20px;padding:30px 20px;margin-bottom:20px;}
+  .btn{background:var(--gold);color:var(--dark);border:0;border-radius:14px;font-weight:800;font-size:18px;padding:15px;width:100%;margin-top:20px;cursor:pointer;}
+  .btn:disabled{opacity:0.5;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+
+<!-- شاشة الترحيب وتسجيل الدخول -->
+<div id="login-screen" class="card">
+  <h1>أهلاً بيك في Eidy</h1>
+  <p>سجل دخول بحساب Pi عشان تبدأ</p>
+  <button id="pi-login-btn" class="btn">Sign in with Pi</button>
+</div>
+
+<!-- شاشة التطبيق الأساسية (مخفية لحد ما يسجل دخول) -->
+<div id="app-screen" class="hidden">
+  <h2>عروض وخصومات</h2>
+  <div class="card">
+    <h3>مطعم الأصيل</h3>
+    <p>وجبة فردية بخصم 20%</p>
+    <p><strong>1.00 π</strong></p>
+  </div>
+  <button id="pay-btn" class="btn">اشتري بـ Pi</button>
+</div>
+
+<script>
+  // 1. بيانات تطبيقك
+  const PI_APP_ID = "tem4qt1mbiga9ntucvclfjcuy6jhkfvsfmrus6a3cfp4kpf47qbopcifasaxu6zt";
+  const SERVER_URL = "https://stunning-winner-wr6pg74xwj56c57rq-3000.app.github.dev";
+
+  // 2. تهيئة Pi SDK
+  Pi.init({ version: "2.0", sandbox: true }); // sandbox: true عشان نختبر على Testnet
+
+  // 3. تسجيل الدخول
+  document.getElementById('pi-login-btn').addEventListener('click', async () => {
+    try {
+      const auth = await Pi.authenticate(['username', 'payments'], onIncompletePaymentFound);
+      
+      // لو نجح الدخول
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      
+      // ممكن هنا نبعت الـ auth.accessToken للسيرفر بتاعك عشان يتأكد من المستخدم
+      // بس هنخليها خطوة بعدين عشان نسهل الدنيا دلوقتي
+      
+    } catch (err) {
+      alert("فشل تسجيل الدخول: " + err.message);
+    }
+  });
+
+  // 4. عملية الدفع
+  document.getElementById('pay-btn').addEventListener('click', async () => {
+    const amount = 1.00; // السعر بالباي
+    
+    try {
+      const payment = await Pi.createPayment({
+        amount: amount,
+        memo: "شراء كوبون من Eidy",
+        metadata: { itemId: "burger-1" },
+      }, {
+        // الدالة اللي بتتنادى لما يكون في دفع ناقص
+        onReadyForServerApproval: async (paymentId) => {
+          console.log("جاري الموافقة على الدفع:", paymentId);
+          // نكلم السيرفر بتاعنا يوافق على الدفع
+          await fetch(`${SERVER_URL}/api/approve-payment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paymentId })
+          });
+        },
+        // الدالة اللي بتتنادى بعد ما المستخدم يدفع فعلاً
+        onReadyForServerCompletion: async (paymentId, txid) => {
+          console.log("جاري إكمال الدفع:", paymentId, txid);
+          // نكلم السيرفر بتاعنا يكمل الدفع
+          await fetch(`${SERVER_URL}/api/complete-payment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paymentId, txid })
+          });
+          alert("تم الدفع بنجاح! 🎉");
+        },
+        onCancel: (paymentId) => {
+          alert("تم إلغاء الدفع.");
+        },
+        onError: (error, payment) => {
+          alert("حدث خطأ في الدفع: " + error.message);
+        }
+      });
+    } catch (err) {
+      alert("خطأ: " + err.message);
+    }
+  });
+
+  // دالة مساعدة عشان نعالج أي دفعة ناقصة
+  function onIncompletePaymentFound(payment) {
+    console.log("دفعة ناقصة:", payment);
+  }
+</script>
+</body>
+</html>
