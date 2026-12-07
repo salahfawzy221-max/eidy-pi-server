@@ -2,11 +2,10 @@
   "version": 2,
   "builds": [
     { "src": "server.js", "use": "@vercel/node" },
-    { "src": "index.html", "use": "@vercel/static" },
-    { "src": "validation-key.txt", "use": "@vercel/static" }
+    { "src": "index.html", "use": "@vercel/static" }
   ],
   "routes": [
-    { "src": "/validation-key.txt", "dest": "/validation-key.txt" },
+    { "src": "/validation-key.txt", "dest": "/validation-key.txt", "headers": { "cache-control": "s-maxage=0" } },
     { "src": "/api/(.*)", "dest": "/server.js" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
