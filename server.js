@@ -58,6 +58,6 @@ app.post('/api/incomplete-payment', (req, res) => {
   res.status(200).send('OK');
 });
 app.get('/validation-key.txt', (req, res) => {
-  res.send('4e38041106f2c557ee9aba35978a78db01');
+  res.send('4e38041106f2c557ee9aba35978a78db014f4a948f2f0f17da9ca4a0ecacfabd411b4285a13bf2ad34874e9942d45d4c906e858167a656c1f6d164d489949310');
 });
 export default app;
